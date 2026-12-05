@@ -529,9 +529,15 @@ let AC=null,hum=null;
 function blip(f=880,d=.05,v=.03,type='sine'){if(!soundOn||!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}
 function noise(d=.6,v=.25,hp=2500){if(!soundOn||!AC)return;const n=AC.sampleRate*d,b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();f.type='highpass';f.frequency.value=hp;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(AC.destination);s.start()}
 function setSound(on){soundOn=on;if(on&&!AC){AC=new (window.AudioContext||window.webkitAudioContext)();const g=AC.createGain();g.gain.value=0;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=320;[55,82.4,110.3].forEach((f,i)=>{const o=AC.createOscillator();o.type=i===2?'triangle':'sine';o.frequency.value=f;o.detune.value=i*4;o.connect(lp);o.start()});lp.connect(g).connect(AC.destination);hum=g}
- if(AC){AC.resume();hum.gain.cancelScheduledValues(AC.currentTime);hum.gain.linearRampToValueAtTime(on?.035:0,AC.currentTime+.6)}
+ if(AC){AC.resume().catch(()=>{});hum.gain.cancelScheduledValues(AC.currentTime);hum.gain.linearRampToValueAtTime(on?.035:0,AC.currentTime+.6)}
  $$('.snd').forEach(b=>{b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=on?T[lang].soundOn:T[lang].soundOff});if(on)blip(660,.12,.05)}
-$$('.snd').forEach(b=>b.onclick=()=>setSound(!soundOn));
+$$('.snd').forEach(b=>b.onclick=()=>{setSound(!soundOn);localStorage.setItem('its6-sound',soundOn?'on':'off')});
+/* sound is on by default; browsers only let audio start after the first click / tap / key, so it resumes then */
+const SEV=['pointerdown','keydown','touchend'];
+function unlockSound(){if(!AC||AC.state==='running'){SEV.forEach(e=>removeEventListener(e,unlockSound,true));return}
+ if(!soundOn)return;AC.resume().then(()=>{const t=AC.currentTime;hum.gain.cancelScheduledValues(t);hum.gain.setValueAtTime(0,t);hum.gain.linearRampToValueAtTime(.035,t+.8);blip(660,.12,.05);SEV.forEach(e=>removeEventListener(e,unlockSound,true))}).catch(()=>{})}
+SEV.forEach(e=>addEventListener(e,unlockSound,true));
+if(localStorage.getItem('its6-sound')!=='off')setSound(true);
 
 /* ───────── routing ───────── */
 const ROUTES={'':'works','#/':'works','#/about':'about','#/clients':'clients','#/contact':'contact'};
