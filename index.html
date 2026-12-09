@@ -404,7 +404,8 @@ html:not([data-route=works]) .filters{display:none}
     <p id="vd"></p>
     <span class="lab" data-t="inc" style="display:block;color:var(--mute);margin-bottom:10px">რა შედის</span>
     <ul id="vinc"></ul>
-    <a class="pill solid" href="#/contact" id="vcta" data-t="cta">კონსულტაციის მოთხოვნა</a>
+    <a class="pill solid" id="vdemo" target="_blank" rel="noopener" data-t="demo" hidden>დემოს გახსნა ↗</a>
+    <a class="pill" href="#/contact" id="vcta" data-t="cta">კონსულტაციის მოთხოვნა</a>
   </div>
   <div class="vnav lab">
     <button type="button" class="vbtn" id="vprev"><span aria-hidden="true">←</span> <span data-t="prev">წინა</span></button>
@@ -446,7 +447,7 @@ const T={
 ka:{skip:'გადასვლა შიგთავსზე',works:'სერვისები',about:'ჩვენ შესახებ',clients:'კლიენტები',contact:'კონტაქტი',soundOff:'ხმა გამორთ.',soundOn:'ხმა ჩართ.',menu:'მენიუ',menuClose:'დახურვა',
  tb:'თბილისი (GE)',utc:'UTC (სერვერები)',scroll:'ჩამოსქროლე და აღმოაჩინე',scrollAb:'ჩამოსქროლე',zg:'უწონადობა',stack:'ჩვენი სტეკი',view:'ნახვა',boot:'ჩართვა',
  f:{all:'რჩეული',sec:'უსაფრთხოება',cloud:'ღრუბელი',net:'ქსელი',infra:'ინფრასტრუქტურა',sup:'მხარდაჭერა'},
- inc:'რა შედის',prev:'წინა',next:'შემდეგი',close:'დახურვა',cta:'კონსულტაციის მოთხოვნა',talk:'დაგვიკავშირდით',
+ inc:'რა შედის',prev:'წინა',next:'შემდეგი',close:'დახურვა',cta:'კონსულტაციის მოთხოვნა',demo:'დემოს გახსნა ↗',talk:'დაგვიკავშირდით',
  sectors:'(სექტორები, სადაც ვმუშაობთ)',wave:'ტალღა',index:'ინდექსი',direct:'(პირდაპირი ხაზი)',sendMail:'ელფოსტის გაგზავნა',breakGlass:'გატეხე მინა — ინციდენტი',sample:'სანიმუშო კონტაქტები — პროტოტიპი',
  incLab:'(ინციდენტის რეჟიმი)',incT:'სიმშვიდე. ჩვენ აქ ვართ.',inc1:'გათიშეთ დაზიანებული მოწყობილობა ქსელიდან — კვებას ნუ გამორთავთ.',inc2:'არაფერი წაშალოთ: ლოგები და ფაილები მტკიცებულებაა.',inc3:'დაგვირეკეთ 24/7 ხაზზე და უთხარით, რა დაინახეთ.',incClose:'ყველაფერი რიგზეა — დახურვა',
  mani:'ჩვენ ვართ IT Solutions — ინჟინრების გუნდი თბილისიდან. ვგეგმავთ, ვიცავთ და ვმართავთ კომპანიების IT-ს: ქსელიდან ღრუბლამდე, სერვერიდან თითოეულ ლეპტოპამდე. გვჯერა, რომ კარგი ინფრასტრუქტურა უხილავია — ის უბრალოდ მუშაობს, რომ თქვენ საკუთარ საქმეზე იფიქროთ. ყოველი პროექტი იწყება აუდიტით და მთავრდება გამართული სისტემით, დოკუმენტაციით და გუნდით, რომელიც ყოველთვის ხაზზეა.',
@@ -454,7 +455,7 @@ ka:{skip:'გადასვლა შიგთავსზე',works:'სერ
 en:{skip:'Skip to content',works:'Services',about:'About',clients:'Clients',contact:'Contact',soundOff:'Sound off',soundOn:'Sound on',menu:'Menu',menuClose:'Close',
  tb:'Tbilisi (GE)',utc:'UTC (servers)',scroll:'Scroll to discover',scrollAb:'Scroll',zg:'Zero gravity',stack:'Our stack',view:'View',boot:'Boot',
  f:{all:'Featured',sec:'Security',cloud:'Cloud',net:'Network',infra:'Infrastructure',sup:'Support'},
- inc:'What’s included',prev:'Previous',next:'Next',close:'Close',cta:'Request a consultation',talk:'Get in touch',
+ inc:'What’s included',prev:'Previous',next:'Next',close:'Close',cta:'Request a consultation',demo:'Open live demo ↗',talk:'Get in touch',
  sectors:'(Sectors we work in)',wave:'Wave',index:'Index',direct:'(Direct line)',sendMail:'Send email',breakGlass:'Break glass — incident',sample:'Sample contacts — prototype',
  incLab:'(Incident mode)',incT:'Stay calm. We’re here.',inc1:'Disconnect the affected device from the network. Don’t power it off.',inc2:'Don’t delete anything: logs and files are evidence.',inc3:'Call our 24/7 line and tell us what you saw.',incClose:'All clear — close',
  mani:'We are IT Solutions, a team of engineers from Tbilisi. We plan, secure and run company IT: from the network to the cloud, from the server to every laptop. We believe good infrastructure is invisible. It simply works, so you can think about your own business. Every project starts with an audit and ends with a working system, documentation and a team that is always on the line.',
@@ -465,6 +466,7 @@ const SECT={ka:['ბანკები','კლინიკები','სას
  en:['Banks','Clinics','Hotels','Logistics','Retail','Education','Startups','Law firms','Real estate','Manufacturing','Media','Energy','Telecom','Insurance','Pharmacies','Restaurants','E-commerce','NGOs','Construction','Tourism','Audit firms','Agencies','Fintech','Labs']};
 /* c=category, g=graphic, p=portrait, pal=palette */
 const ITEMS=[
+{c:'sup',g:'rings',p:0,pal:8,url:'https://nexora-servicedesk.pages.dev/',ka:{t:'სერვის დესკი',d:'სრული ITSM პლატფორმა — თიქეთები, SLA ტაიმერები, დამტკიცებები და ცოდნის ბაზა. დააწკაპუნეთ და გახსენით ცოცხალი, მომუშავე დემო.',i:['ინციდენტები და მოთხოვნები','SLA ტაიმერი და ესკალაცია','თვითმომსახურების პორტალი']},en:{t:'Service Desk',d:'A full ITSM platform — tickets, SLA timers, approvals and a knowledge base. Click to open the live, working demo.',i:['Incidents and requests','SLA timers and escalation','Self-service portal']}},
 {c:'sec',g:'shield',p:1,pal:0,ka:{t:'SOC 24/7',d:'უსაფრთხოების ცენტრი, რომელიც თქვენს ქსელს დღე-ღამ უყურებს და საფრთხეს მანამდე აჩერებს, სანამ ზიანს მოიტანს.',i:['ლოგების ცენტრალიზებული ანალიზი','ინციდენტზე რეაგირების გეგმა','ყოველთვიური ანგარიში']},en:{t:'SOC 24/7',d:'A security operations centre that watches your network around the clock and stops threats before they do damage.',i:['Centralised log analysis','Incident response playbook','Monthly report']}},
 {c:'cloud',g:'cloud',p:0,pal:5,ka:{t:'ღრუბელში გადასვლა',d:'სერვერებს და სერვისებს ეტაპობრივად გადავიტანთ ღრუბელში — შეფერხების გარეშე და ხარჯების კონტროლით.',i:['მიგრაციის გეგმა და აუდიტი','ეტაპობრივი გადატანა','ხარჯების ოპტიმიზაცია']},en:{t:'Cloud Migration',d:'We move servers and services to the cloud step by step, without downtime and with costs under control.',i:['Migration plan and audit','Phased cut-over','Cost optimisation']}},
 {c:'net',g:'wifi',p:1,pal:2,ka:{t:'ოფისის Wi‑Fi',d:'სტაბილური, დაცული უსადენო ქსელი ყველა ოთახში: სტუმრებისთვის ცალკე, თანამშრომლებისთვის ცალკე.',i:['რადიო-დაფარვის კვლევა','სტუმრის იზოლირებული ქსელი','ცენტრალური მართვა']},en:{t:'Office Wi‑Fi',d:'Stable, secure wireless in every room, with separate networks for guests and staff.',i:['Site survey','Isolated guest network','Central management']}},
@@ -492,7 +494,7 @@ let route='works',filter='all',zg=false,soundOn=false;
 let G=null; // 3D namespace
 
 /* ───────── posters (canvas) ───────── */
-const PAL=[['#2f45ff','#ffffff','#d8ff3d'],['#0d0e12','#ffffff','#d8ff3d'],['#d8ff3d','#0d0e12','#2f45ff'],['#ff4a1c','#0d0e12','#ffffff'],['silver','#0d0e12','#2f45ff'],['#b9a8ff','#0d0e12','#ffffff'],['#0d0e12','#ff4a1c','#ffffff'],['#ffffff','#0d0e12','#ff4a1c']];
+const PAL=[['#2f45ff','#ffffff','#d8ff3d'],['#0d0e12','#ffffff','#d8ff3d'],['#d8ff3d','#0d0e12','#2f45ff'],['#ff4a1c','#0d0e12','#ffffff'],['silver','#0d0e12','#2f45ff'],['#b9a8ff','#0d0e12','#ffffff'],['#0d0e12','#ff4a1c','#ffffff'],['#ffffff','#0d0e12','#ff4a1c'],['#15E0C5','#0d0e12','#2f45ff']];
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function sf(c,w,size,st){c.font=`${w} ${size}px Archivo, "Google Sans", sans-serif`;if('fontStretch' in c)c.fontStretch=st||'normal'}
 function wrapT(c,text,maxW){const ws=text.split(' '),out=[];let cur='';for(const w of ws){const t=cur?cur+' '+w:w;if(!cur||c.measureText(t).width<=maxW)cur=t;else{out.push(cur);cur=w}}if(cur)out.push(cur);return out}
@@ -622,6 +624,7 @@ function fillViewer(i){const it=ITEMS[i],x=it[lang],L=T[lang];vIdx=i;
  const src=G?G.cards[i].cv:drawPoster(document.createElement('canvas'),it,i);const vc=$('#vcv');vc.width=src.width;vc.height=src.height;vc.getContext('2d').drawImage(src,0,0);
  $('#vnum').textContent=`(${String(i+1).padStart(2,'0')}) / ${String(ITEMS.length).padStart(2,'0')}`;
  $('#vcat').textContent=`(${L.f[it.c]})`;$('#vt').textContent=x.t;$('#vd').textContent=x.d;
+ const dm=$('#vdemo');if(it.url){dm.href=it.url;dm.hidden=false}else{dm.hidden=true;dm.removeAttribute('href')}
  const ul=$('#vinc');ul.innerHTML='';x.i.forEach((s,k)=>{const li=document.createElement('li'),n=document.createElement('span');n.textContent='0'+(k+1);li.append(n,s);ul.append(li)})}
 function openViewer(i){vReturn=document.activeElement;fillViewer(i);const v=$('#viewer');v.setAttribute('aria-hidden','false');v.scrollTop=0;requestAnimationFrame(()=>v.classList.add('on'));setTimeout(()=>$('#vclose').focus({preventScroll:true}),60);blip(520,.1,.04,'triangle');blip(1040,.12,.02)}
 function closeViewer(silent){const v=$('#viewer');v.classList.remove('on');v.setAttribute('aria-hidden','true');vIdx=-1;if(!silent){blip(380,.08,.03);if(vReturn&&vReturn.focus&&document.contains(vReturn))vReturn.focus({preventScroll:true})}}
