@@ -523,11 +523,14 @@ function drawPoster(cv,it,i){const P=it.p,W=P?720:1000,H=P?920:640;cv.width=W;cv
  sf(c,650,P?W*.026:W*.019,'expanded');c.fillStyle=fg;c.textBaseline='top';
  const cat=L.f[it.c];c.fillText(`(${String(i+1).padStart(2,'0')}) ${lang==='en'?cat.toUpperCase():cat}`,m,m);
  c.textAlign='right';c.fillText('IT SOLUTIONS',W-m,m);c.textAlign='left';
- const gx=P?m:W*.5,gy=P?H*.13:H*.17,gw=P?W-2*m:W*.5-m,gh=P?H*.44:H*.6;
- c.save();GFX[it.g](c,gx,gy,gw,gh,fg,ac,rnd(i*977+13));c.restore();
+ const gx=P?m:W*.5,gy=P?H*.13:H*.17,gw=P?W-2*m:W*.5-m;let gh=P?H*.44:H*.6;
  const txt=lang==='en'?x.t.toUpperCase():x.t,tw=P?W-2*m:W*.44-m;
  const {s,lines}=fitT(c,txt,tw,P?W*.2:W*.13,lang==='en'?3:3,'ultra-condensed',800);
- c.fillStyle=fg;c.textBaseline='alphabetic';const lh=s*(lang==='en'?.9:1.04),bot=H-m*1.85;
+ const lh=s*(lang==='en'?.9:1.04),bot=H-m*1.85;
+ /* portrait: a long (2-3 line) title rises into the graphic; then the graphic ends above the title */
+ if(P){const top=bot-(lines.length-1)*lh-s*.9;gh=Math.max(H*.22,Math.min(gh,top-m*.6-gy))}
+ c.save();GFX[it.g](c,gx,gy,gw,gh,fg,ac,rnd(i*977+13));c.restore();
+ sf(c,800,s,'ultra-condensed');c.fillStyle=fg;c.textBaseline='alphabetic';
  lines.forEach((l,k)=>c.fillText(l,m-s*.02,bot-(lines.length-1-k)*lh));
  sf(c,600,P?W*.019:W*.014,'expanded');c.textBaseline='bottom';
  const r=rnd(i*31+7);let bx=m;for(let k=0;k<26;k++){const bw=1+Math.floor(r()*4);c.fillRect(bx,H-m-16,bw,16);bx+=bw+2}
