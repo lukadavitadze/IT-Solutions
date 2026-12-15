@@ -268,25 +268,25 @@ html[lang=ka] #menu a{font-size:clamp(36px,11vw,64px);line-height:1.15}
 html.hdr-hide:not(.menu-on) .top{transform:translateY(-18px) scale(.985);opacity:0;transition:transform .45s cubic-bezier(.4,0,1,1),opacity .35s ease-in,background .5s,border-color .5s}
 @media (prefers-reduced-motion:reduce){.top,html.hdr-hide:not(.menu-on) .top{transition:opacity .3s}html.hdr-hide:not(.menu-on) .top{transform:none}}
 html.hdr-hide:not(.menu-on) .top *{pointer-events:none!important}
-.top .logo svg{width:46px}
+.top .logo svg{width:38px}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.top{background:rgba(10,15,32,.88)}}
 html[data-route=clients] .top{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.06));border-color:rgba(255,255,255,.25)}
 .r1,.nav{padding-left:22px;padding-right:22px}
-.r1{padding-top:10px}
-.nav{margin-top:10px;padding-bottom:10px}
-.filters{margin:0;padding:8px 0 10px;border-top:1px solid rgba(255,255,255,.07);gap:clamp(18px,3vw,44px)}
+.r1{padding-top:7px}
+.nav{margin-top:4px;padding-bottom:6px}
+.filters{margin:0;padding:5px 0 7px;border-top:1px solid rgba(255,255,255,.07);gap:clamp(18px,3vw,44px)}
 html:not([data-route=works]) .filters{display:none}
 .filters button{padding:4px 2px;position:relative}
 .filters button::before{display:none}
-.filters button::after{content:"";position:absolute;left:50%;bottom:-11px;width:0;height:1px;background:linear-gradient(90deg,transparent,#9db8ff,transparent);box-shadow:0 0 12px 1px #4d8dff;transition:width .45s var(--out),left .45s var(--out)}
+.filters button::after{content:"";position:absolute;left:50%;bottom:-8px;width:0;height:1px;background:linear-gradient(90deg,transparent,#9db8ff,transparent);box-shadow:0 0 12px 1px #4d8dff;transition:width .45s var(--out),left .45s var(--out)}
 .filters button[aria-pressed=true]::after{width:100%;left:0}
 .filters button[aria-pressed=true]{color:#fff;text-shadow:0 0 18px rgba(127,164,255,.7)}
 @media (max-width:760px){
   .top{left:8px;right:8px;top:8px;border-radius:18px}
-  .r1{padding:8px 14px}
-  .top .logo svg{width:42px}
-  .filters{margin:0;padding:8px 14px 10px;-webkit-mask:none;mask:none;gap:22px}
-  .filters button::after{bottom:-10px}
+  .r1{padding:6px 14px}
+  .top .logo svg{width:34px}
+  .filters{margin:0;padding:5px 14px 7px;-webkit-mask:none;mask:none;gap:22px}
+  .filters button::after{bottom:-7px}
 }
 </style>
 </head>
@@ -785,8 +785,10 @@ function init3D(){
 
   /* cards */
   const Rx=Rr*(1+(1-cardsOn)*1.9);
+  /* every other card is nudged sideways for rhythm, but never so far that two wide cards meet (they would overlap and flicker) */
+  const dA=Math.PI*6/Math.max(M,1),stg=Math.max(0,Math.min(.2,dA-(2.1*K+.12)/Rr));
   cards.forEach(c=>{c.slot=damp(c.slot,c.slotT,3.2,dt);c.vis=damp(c.vis,c.visT,5,dt);c.hov=damp(c.hov,hovered===c.k?1:0,9,dt);
-   const u=c.slot/Math.max(M,1);const ang=u*Math.PI*6+s*.55+rot+(c.k%2?.2:0);
+   const u=c.slot/Math.max(M,1);const ang=u*Math.PI*6+s*.55+rot+(c.k%2?stg:0);
    let y=(u-.5)*SPAN+s*1.1;y=((y+SPAN/2)%SPAN+SPAN)%SPAN-SPAN/2;
    const edge=sstep(SPAN/2,SPAN/2-1.6,Math.abs(y));
    const cx=Math.sin(ang)*Rx,cz=Math.cos(ang)*Rx,cy=y+Math.sin(t*.7+c.i)*.06;
