@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SOC 24/7 პორტალი</title>
+<meta name="claude:search" content="A demo of a security operations center (SOC) client portal in Georgian. Visitors see protection status and a risk score, run an attack simulation, open incidents with plain-language explanations, switch to an analyst alert queue, browse devices, monthly reports and notification settings. Dark app interface with electric blue and lime accents, like a SIEM or managed security dashboard, using sample data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+Georgian:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#080a14;--bg2:#0d1020;--panel:#11142a;--panel2:#161a36;--line:#232846;--ink:#f2f4ff;--mute:#a2a9cc;--blue:#3047ff;--lime:#d4ff3a;--crit:#ff4d6d;--high:#ff8a3d;--med:#ffd23f;--low:#8a93b0;--r:20px}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans Georgian",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--lime);outline-offset:2px;border-radius:8px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-family:Anton,"Noto Sans Georgian",Impact,sans-serif;letter-spacing:.4px;font-weight:400}
+
+/* shell */
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100%}
+aside{position:sticky;top:0;height:100vh;border-right:1px solid var(--line);background:var(--bg2);display:flex;flex-direction:column;padding:22px 14px;gap:6px}
+.logo{font:34px/1 Anton,Impact,sans-serif;text-decoration:none;padding:0 10px 18px;display:block}
+.logo span{color:var(--lime)}
+.side a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:14px;text-decoration:none;color:var(--mute);font-weight:700;font-size:15px;min-height:46px}
+.side a:hover{color:var(--ink);background:var(--panel)}
+.side a.on{background:var(--blue);color:#fff}
+.side a .bd{margin-left:auto}
+.bd{background:var(--crit);color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:1px 7px;line-height:18px}
+.bd:empty{display:none}
+.sidefoot{margin-top:auto;border-top:1px solid var(--line);padding:16px 10px 0;font-size:14px;color:var(--mute)}
+.live{display:flex;align-items:center;gap:8px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--lime);flex:none;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.main{min-width:0;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;padding:12px max(16px,3vw);padding-top:max(12px,env(safe-area-inset-top));background:#080a14e8;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .logo{display:none;padding:0;font-size:28px}
+.org{font-size:14px;color:var(--mute);margin-right:auto;line-height:1.3}
+.org b{color:var(--ink)}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{padding:8px 14px;border-radius:999px;font-size:14px;font-weight:700;color:var(--mute);min-height:38px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.iconbtn{position:relative;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;flex:none}
+.iconbtn .bd{position:absolute;top:-3px;right:-3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--ink);border-radius:999px;padding:10px 20px;min-height:44px;font-weight:700;font-size:15px;white-space:nowrap}
+.btn.p{background:var(--ink);color:var(--bg)}
+.btn.lime{background:var(--lime);border-color:var(--lime);color:#080a14}
+.btn.red{border-color:var(--crit);color:#ff9db0}
+.btn.ghost{border-color:var(--line);background:var(--panel)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn svg.i{width:18px;height:18px}
+.content{padding:24px max(16px,3vw) 56px;max-width:1320px;width:100%}
+section[data-v]{display:none}
+section[data-v].on{display:block;animation:fade .25s}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}}
+h1,h2,h3,h4{margin:0;line-height:1.15}
+h1{font-size:clamp(26px,3.2vw,38px);font-weight:800}
+h2{font-size:19px;font-weight:800}
+.sub{color:var(--mute);margin:6px 0 20px}
+.note{color:var(--mute);font-size:13px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.g{display:grid;gap:16px}
+
+/* bottom nav */
+.bnav{display:none;position:fixed;left:0;right:0;bottom:0;z-index:7;background:#0d1020f5;backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 4px max(6px,env(safe-area-inset-bottom));justify-content:space-around}
+.bnav a{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:var(--mute);font-size:11px;font-weight:700;padding:6px 2px;border-radius:12px;position:relative;min-height:52px;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bnav.six a{font-size:10px}
+.bnav a.on{color:var(--lime)}
+.bnav a .bd{position:absolute;top:2px;left:calc(50% + 6px);font-size:11px;padding:0 5px;line-height:16px}
+
+/* sim bar */
+#simbar{display:none;margin-bottom:18px;background:linear-gradient(90deg,#2a0b18,#11142a);border:1px solid #ff4d6d70;border-radius:var(--r);padding:16px 18px}
+#simbar.on{display:block}
+#simbar.ok{background:linear-gradient(90deg,#1b2a06,#11142a);border-color:#d4ff3a70}
+#simbar h3{font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.steps{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.steps li{font-size:13px;color:var(--mute);border-top:3px solid var(--line);padding-top:8px;line-height:1.35}
+.steps li.now{color:var(--ink);border-color:var(--crit)}
+.steps li.done{color:var(--ink);border-color:var(--lime)}
+
+/* overview */
+.try{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px;padding:12px 14px;border:1px dashed #3047ff90;border-radius:16px;background:#3047ff12}
+.try b{font-size:15px;margin-right:4px}
+.try .btn{min-height:40px;padding:8px 16px;font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px}
+.card{background:var(--blue);border-radius:24px;padding:24px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:8px 24px;box-shadow:0 24px 70px #3047ff45;transition:background .4s,box-shadow .4s;position:relative;overflow:hidden}
+.card[data-s=crit]{background:#c0143f;box-shadow:0 24px 70px #ff4d6d55}
+.card[data-s=ok]{box-shadow:0 24px 70px #3047ff45}
+.ctop{grid-column:1/-1;display:flex;justify-content:space-between;font-size:14px;font-weight:700}
+.card svg.sh{width:170px;height:auto;align-self:center}
+.cbody{display:flex;flex-direction:column;justify-content:center;gap:10px}
+.state{font:800 clamp(34px,4.4vw,52px)/1.05 "Noto Sans Georgian",sans-serif}
+.cbody p{margin:0}
+.cfoot{grid-column:1/-1;display:flex;justify-content:space-between;align-items:end;gap:10px;font-size:12px;font-weight:800;letter-spacing:.3px;margin-top:6px}
+.bars{height:14px;width:96px;background:repeating-linear-gradient(90deg,#fff 0 2px,transparent 2px 3px,#fff 3px 4px,transparent 4px 6px)}
+#core{transition:fill .4s}
+.risk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.gauge{position:relative;width:132px;height:132px}
+.gauge svg{width:100%;height:100%;transform:rotate(-90deg)}
+.gauge circle{fill:none;stroke-width:11}
+#gArc{stroke:var(--lime);stroke-linecap:round;transition:stroke-dashoffset .6s,stroke .4s}
+.gauge div{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1}
+.gauge b{font:46px/1 Anton,Impact,sans-serif}
+.gauge span{display:block;font-size:13px;color:var(--mute);margin-top:4px}
+.checks{grid-column:1/-1;display:grid;gap:8px}
+.chk{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--panel2);text-align:left;width:100%;min-height:48px;font-size:14px}
+.chk i{width:24px;height:24px;border-radius:8px;border:2px solid var(--mute);flex:none;display:grid;place-items:center;font-style:normal;font-weight:800;color:#080a14}
+.chk[aria-pressed=true] i{background:var(--lime);border-color:var(--lime)}
+.chk[aria-pressed=true] span{color:var(--mute);text-decoration:line-through}
+.chk em{margin-left:auto;font-style:normal;font-weight:800;color:var(--lime);white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.kpi b{display:block;font:clamp(32px,3.4vw,46px)/1 Anton,"Noto Sans Georgian",Impact,sans-serif;letter-spacing:.4px;font-weight:400}
+.kpi b small{font:700 16px "Noto Sans Georgian",sans-serif;margin-left:4px;letter-spacing:0}
+.kpi span{color:var(--mute);font-size:14px;display:block;margin-top:6px;line-height:1.35}
+.kpi.hl b{color:var(--lime)}
+.row2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-top:16px}
+#ch{width:100%;height:220px;display:block}
+.feed{list-style:none;margin:0;padding:0;height:250px;overflow:hidden}
+.feed li{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.4}
+.feed time{color:var(--mute);font-variant-numeric:tabular-nums;font-size:13px}
+.feed li.new{animation:in .6s}
+@keyframes in{from{background:#3047ff40}}
+.sv{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.s-crit{background:var(--crit)}.s-high{background:var(--high)}.s-med{background:var(--med)}.s-low{background:var(--low)}.s-info{background:#3a4170}
+.funnel .fr{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 4.5em;gap:12px;align-items:center;margin-block:10px;font-size:14px}
+.track{height:12px;border-radius:6px;background:#1b2040;position:relative}
+.fill{height:100%;border-radius:6px;background:var(--blue);transition:width .5s}
+.fill.l{background:var(--lime)}
+.funnel em{font-style:normal;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+
+/* lists */
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+input[type=search],select,textarea{font:inherit;font-size:16px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px 14px;min-height:44px}
+input[type=search]{flex:1 1 240px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{padding:8px 14px;border-radius:999px;border:1px solid var(--line);font-size:14px;font-weight:700;color:var(--mute);min-height:40px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.lh,.it{display:grid;grid-template-columns:6.5em 7.5em minmax(0,1fr) 11em 8em 7.5em;gap:12px;align-items:center;padding:14px 18px}
+.lh{font-size:13px;color:var(--mute);border-bottom:1px solid var(--line);padding-block:10px}
+.it{border-bottom:1px solid var(--line);width:100%;text-align:left;font-size:15px}
+.it:last-child{border-bottom:0}
+button.it:hover{background:var(--panel2)}
+.it .t{font-weight:700;line-height:1.35}
+.it .d,.id{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.dl .lh,.dl .it{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.2fr) 8.5em 7.5em 8em}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:#1b2040;white-space:nowrap;width:max-content}
+.st-open{background:#ff4d6d26;color:#ffa3b5}
+.st-work{background:#ffd23f22;color:var(--med)}
+.st-done{background:#d4ff3a1f;color:var(--lime)}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+
+/* alerts queue */
+.aq{display:grid;gap:12px}
+.al{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center}
+.al .meta1{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.al h3{font-size:17px;font-weight:800;margin:6px 0 2px}
+.al p{margin:0;font-size:14px;color:var(--mute)}
+.sla{text-align:right}
+.sla b{font:30px/1 Anton,Impact,sans-serif;display:block;font-variant-numeric:tabular-nums}
+.sla span{font-size:12px;color:var(--mute)}
+.sla.late b{color:var(--crit)}
+.al .acts{grid-column:1/-1}
+
+/* drawer */
+.drawer{position:fixed;inset:0;display:none;z-index:20}
+.drawer.on{display:block}
+.shade{position:absolute;inset:0;background:#03040acc}
+.sheet{position:absolute;top:0;right:0;bottom:0;width:min(580px,100%);background:var(--bg);border-left:1px solid var(--line);overflow-y:auto;padding:22px max(18px,3vw) 40px;padding-bottom:max(40px,env(safe-area-inset-bottom));animation:slide .25s}
+@keyframes slide{from{transform:translateX(30px);opacity:0}}
+.sheet h3{font-size:24px;font-weight:800;margin:8px 0 10px}
+.close{float:right;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-size:22px;line-height:1}
+.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
+.meta div{background:var(--panel);border-radius:14px;padding:10px 14px;font-size:14px;overflow-wrap:anywhere}
+.meta span{display:block;color:var(--mute);font-size:13px}
+.ai{border:1px solid #3047ff80;background:#3047ff1a;border-radius:16px;padding:16px 18px;margin:18px 0}
+.ai h4{margin:0 0 6px;font-size:15px;color:#b4bdff}
+.ai p{margin:0}
+h4.sec{margin:22px 0 8px;font-size:16px;font-weight:800}
+.recs{margin:0;padding-left:22px}
+.recs li{margin-bottom:8px}
+.tl{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 14px 8px;font-size:15px}
+.tl li::before{content:"";position:absolute;left:-26px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--blue);border:2px solid var(--bg)}
+.tl li.me::before{background:var(--lime)}
+.tl li.cl::before{background:var(--med)}
+.tl time{color:var(--mute);font-size:13px;display:block}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.cmt{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.cmt textarea{flex:1 1 260px;min-height:48px;resize:vertical}
+
+/* reports */
+.rep{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.delta{color:var(--lime);font-weight:700}
+.slar .fr{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) minmax(0,7.5em);gap:12px;align-items:center;margin-block:14px;font-size:14px}
+.tgt{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink);left:80%}
+
+/* notifications */
+.nwrap{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:start}
+.phone{background:#000;border-radius:44px;padding:12px;border:2px solid #2a2f52;box-shadow:0 30px 80px #3047ff35;max-width:340px;margin:0 auto;width:100%}
+.screen{background:#0e1424;border-radius:34px;overflow:hidden;height:560px;display:flex;flex-direction:column}
+.pbar{background:#161d33;padding:16px 16px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #222a47}
+.av{width:40px;height:40px;border-radius:50%;background:var(--blue);display:grid;place-items:center;font:16px Anton,sans-serif;color:var(--lime);flex:none}
+.pbar b{display:block;font-size:15px}
+.pbar span{font-size:12px;color:var(--mute)}
+.msgs{flex:1;overflow:hidden;padding:14px 12px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px}
+.msg{background:#1d2640;border-radius:16px 16px 16px 4px;padding:10px 12px;font-size:14px;line-height:1.45;max-width:92%;border-left:3px solid var(--low)}
+.msg.crit{border-color:var(--crit)}.msg.high{border-color:var(--high)}.msg.med{border-color:var(--med)}.msg.ok{border-color:var(--lime)}
+.msg time{display:block;text-align:right;font-size:11px;color:var(--mute);margin-top:2px}
+.mx{width:100%;border-collapse:collapse;font-size:14px}
+.mx th{font-weight:700;color:var(--mute);font-size:13px;padding:8px 6px;text-align:center}
+.mx th:first-child{text-align:left}
+.mx td{padding:8px 6px;border-top:1px solid var(--line);text-align:center}
+.mx td:first-child{text-align:left}
+.tog{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:999px;background:#2a3058;position:relative;cursor:pointer;margin:0;vertical-align:middle;transition:background .2s}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.tog:checked{background:var(--blue)}
+.tog:checked::after{transform:translateX(18px)}
+.esc{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.esc li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel2);border-radius:14px;padding:12px 14px}
+.esc .n{width:30px;height:30px;border-radius:50%;background:var(--blue);display:grid;place-items:center;font-weight:800;font-size:14px}
+.esc span{color:var(--mute);font-size:13px;display:block}
+
+/* bell popover, toast */
+.pop{position:fixed;top:68px;right:max(16px,3vw);width:min(380px,calc(100% - 32px));background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 60px #000a;z-index:15;display:none;padding:8px}
+.pop.on{display:block}
+.pop h4{padding:10px 12px;font-size:15px}
+.pop li{list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:10px 12px;border-top:1px solid var(--line);font-size:14px;line-height:1.4}
+.pop li .sv{margin-top:6px}
+.pop ul{margin:0;padding:0;max-height:360px;overflow:auto}
+.pop time{display:block;color:var(--mute);font-size:12px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--lime);color:#080a14;font-weight:700;padding:12px 20px;border-radius:16px;z-index:30;display:none;width:max-content;max-width:min(420px,calc(100% - 32px));text-align:center;line-height:1.4;font-size:15px;box-shadow:0 10px 30px #0008}
+.toast.on{display:block}
+
+/* responsive */
+@media(max-width:1180px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:minmax(0,1fr)}.lh,.it{grid-template-columns:6.5em 7.5em minmax(0,1fr) 8em 7.5em}.it .dv,.lh .dv{display:none}}
+@media(max-width:980px){.row2,.nwrap{grid-template-columns:minmax(0,1fr)}.rep{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ aside{display:none}
+ .bnav{display:flex}
+ .top .logo{display:block}
+ .org{display:none}
+ .top{gap:8px}
+ .top .sp{margin-right:auto}
+ .content{padding-bottom:110px}
+ .toast{bottom:92px}
+ .simtxt{display:none}
+ #simBtn{width:44px;padding:0}
+}
+@media(max-width:700px){
+ .content{padding-top:16px}
+ .card{grid-template-columns:minmax(0,1fr) 76px;padding:20px;gap:10px 14px}
+ .cbody{display:contents}
+ .card svg.sh{width:76px;grid-column:2;grid-row:2;align-self:center}
+ .state{grid-column:1;grid-row:2;align-self:center;font-size:clamp(30px,8vw,40px)}
+ .cbody p,.cbody .acts{grid-column:1/-1}
+ .risk{grid-template-columns:minmax(0,1fr)}
+ .gauge{margin:0 auto}
+ .kpis{gap:10px}
+ .kpi{padding:14px}
+ .steps{grid-template-columns:minmax(0,1fr)}
+ .steps li{border-top:0;border-left:3px solid var(--line);padding:2px 0 2px 10px}
+ .lh{display:none}
+ .list{background:none;border:0;display:grid;gap:10px;overflow:visible}
+ .it,.dl .it{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"s st" "t t" "d tm";background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px;gap:6px 10px}
+ .it:last-child{border-bottom:1px solid var(--line)}
+ .it .c-id{display:none}
+ .it .c-s{grid-area:s}.it .c-st{grid-area:st;justify-self:end}.it .c-t{grid-area:t}.it .c-d{grid-area:d}.it .c-tm{grid-area:tm;justify-self:end}
+ .it .dv{display:block!important}
+ .dl .it{grid-template-areas:"t st" "d d" "s tm"}
+ .dl .it .c-os{display:none}
+ .al{grid-template-columns:minmax(0,1fr)}
+ .sla{text-align:left;display:flex;align-items:baseline;gap:8px}
+ .sla b{font-size:24px}
+ .acts .btn{flex:1 1 auto}
+ .funnel .fr{grid-template-columns:minmax(0,1fr) 4.5em;gap:4px 10px}
+ .funnel .fr .track{grid-column:1/-1;grid-row:2}
+ .slar .fr{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+ .slar .fr .track{grid-column:1/-1;grid-row:2}
+ .top{flex-wrap:wrap;row-gap:10px}
+ .try{flex-wrap:nowrap;overflow-x:auto;padding:10px 12px;scrollbar-width:none}
+ .try b{flex:none}
+ .try .btn{flex:none}
+ .seg{order:5;width:100%}
+ .seg button{flex:1 1 0;padding:8px 10px;font-size:14px}
+ .top .logo{font-size:28px;white-space:nowrap}
+ .pop{top:64px}
+ .screen{height:480px}
+}
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <a class="logo" href="#overview">SOC <span>24/7</span></a>
+    <nav class="side" id="side" aria-label="მთავარი მენიუ"></nav>
+    <div class="sidefoot">
+      <div class="live"><span class="dot"></span>მონიტორინგი აქტიურია</div>
+      <div style="margin-top:6px">მორიგე: ანალიტიკოსი, ცვლა 20:00–08:00</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <a class="logo" href="#overview">SOC <span>24/7</span></a>
+      <div class="org">კლიენტი: <b>ნიმუში ჯგუფი</b><br>სადემონსტრაციო ანგარიში</div>
+      <span class="sp"></span>
+      <div class="seg" role="group" aria-label="ხედის არჩევა">
+        <button id="rC" aria-pressed="true">კლიენტი</button>
+        <button id="rA" aria-pressed="false">ანალიტიკოსი</button>
+      </div>
+      <button class="btn lime" id="simBtn" aria-label="შეტევის სიმულაცია"><svg class="i" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg><span class="simtxt">შეტევის სიმულაცია</span></button>
+      <button class="iconbtn" id="bell" aria-label="შეტყობინებები"><svg class="i" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 21h4"/></svg><span class="bd" id="bellN"></span></button>
+    </header>
+
+    <div class="content">
+      <div id="simbar" role="status">
+        <h3 id="simT"></h3>
+        <ol class="steps" id="simS"></ol>
+      </div>
+
+      <section data-v="overview">
+        <div class="try" id="try">
+          <b>სცადეთ დემოში:</b>
+          <button class="btn ghost" data-try="sim">შეტევის სიმულაცია</button>
+          <button class="btn ghost" data-try="inc">ინციდენტის გახსნა</button>
+          <button class="btn ghost" data-try="an">ანალიტიკოსის ხედი</button>
+        </div>
+        <div class="hero">
+          <div class="card" id="card">
+            <div class="ctop"><span>უსაფრთხოების სტატუსი</span><span id="clock"></span></div>
+            <svg class="sh" viewBox="0 0 100 104" aria-hidden="true">
+              <defs><path id="shp" d="M50 4 L92 18 V50 C92 76 72 92 50 100 C28 92 8 76 8 50 V18 Z"/></defs>
+              <g fill="none" stroke="#fff" stroke-width="1.8">
+                <use href="#shp"/>
+                <use href="#shp" transform="translate(50 52) scale(.8) translate(-50 -52)"/>
+                <use href="#shp" transform="translate(50 52) scale(.6) translate(-50 -52)" stroke="#d4ff3a"/>
+                <use href="#shp" transform="translate(50 52) scale(.42) translate(-50 -52)"/>
+              </g>
+              <use href="#shp" id="core" fill="#d4ff3a" stroke="#fff" stroke-width="6" transform="translate(50 52) scale(.22) translate(-50 -52)"/>
+            </svg>
+            <div class="cbody">
+              <div class="state" id="state">ყურადღება</div>
+              <p id="stateTxt"></p>
+              <div class="acts"><button class="btn p" id="goOpen">ღია ინციდენტები</button></div>
+            </div>
+            <div class="cfoot"><span class="bars"></span><span>DETECT · RESPOND · REPORT</span></div>
+          </div>
+          <div class="panel risk">
+            <div class="gauge">
+              <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" stroke="#1b2040"/><circle id="gArc" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
+              <div><div><b id="score">0</b><span>100-დან</span></div></div>
+            </div>
+            <div>
+              <h2>დაცვის ქულა: <span id="scoreL"></span></h2>
+              <p class="note" style="margin:6px 0 0;font-size:14px">მონიშნეთ შესრულებული ნაბიჯი და ნახეთ, როგორ იზრდება ქულა.</p>
+            </div>
+            <div class="checks" id="checks"></div>
+          </div>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><b id="kEv">0</b><span>მოვლენა დღეს</span></div>
+          <div class="kpi"><b id="kDev">48</b><span id="kDevT">დაცული მოწყობილობა</span></div>
+          <div class="kpi"><b id="kOpen">0</b><span>ღია ინციდენტი</span></div>
+          <div class="kpi hl"><b>11<small>წთ</small></b><span>საშუალო რეაგირება, დეკემბერი</span></div>
+        </div>
+        <div class="row2">
+          <div class="panel">
+            <div class="ph"><h2>მოვლენები ბოლო 24 საათში</h2><span class="note"><span class="sv" style="background:var(--lime)"></span> განგაში</span></div>
+            <svg id="ch" role="img" aria-label="მოვლენების რაოდენობა საათების მიხედვით"></svg>
+          </div>
+          <div class="panel">
+            <div class="ph"><h2>ცოცხალი მოვლენები</h2><span class="live note"><span class="dot"></span>ახლა</span></div>
+            <ul class="feed" id="feed"></ul>
+          </div>
+        </div>
+        <div class="panel funnel" style="margin-top:16px">
+          <div class="ph"><h2>ხმაურიდან რეალურ საფრთხემდე, დღეს</h2><span class="note">ზოლები ლოგარითმულ სკალაზეა</span></div>
+          <div class="fr"><span>ლოგის ჩანაწერი</span><div class="track"><div class="fill" style="width:100%"></div></div><em id="fEv">0</em></div>
+          <div class="fr"><span>ავტომატური განგაში</span><div class="track"><div class="fill" style="width:38%"></div></div><em id="fAl">37</em></div>
+          <div class="fr"><span>ანალიტიკოსმა შეამოწმა</span><div class="track"><div class="fill" style="width:17%"></div></div><em id="fAn">9</em></div>
+          <div class="fr"><span>ახალი ინციდენტი</span><div class="track"><div class="fill l" id="fIw" style="width:6%"></div></div><em id="fIn">2</em></div>
+        </div>
+        <p class="note">ყველა მონაცემი სადემონსტრაციოა.</p>
+      </section>
+
+      <section data-v="incidents">
+        <h1>ინციდენტები</h1>
+        <p class="sub">დააჭირეთ ინციდენტს: ნახავთ ახსნას მარტივი ენით, ქრონოლოგიას და შემდეგ ნაბიჯებს.</p>
+        <div class="tools">
+          <input id="q" type="search" placeholder="ძებნა: სახელი, მოწყობილობა, ID" aria-label="ინციდენტების ძებნა">
+          <div class="chips" id="fs" role="group" aria-label="სტატუსის ფილტრი"></div>
+        </div>
+        <div class="list" id="incL"></div>
+        <p class="note">ყველა მონაცემი სადემონსტრაციოა.</p>
+      </section>
+
+      <section data-v="alerts">
+        <h1>განგაშების რიგი</h1>
+        <p class="sub">ანალიტიკოსი თითოეულ განგაშს ამოწმებს რეაგირების ვადაში: ან ინციდენტად აქცევს, ან ცრუ განგაშად ხურავს.</p>
+        <div class="aq" id="aq"></div>
+        <p class="note">ყველა მონაცემი სადემონსტრაციოა.</p>
+      </section>
+
+      <section data-v="devices">
+        <h1>დაცული მოწყობილობები</h1>
+        <p class="sub" id="devSub"></p>
+        <div class="tools">
+          <input id="dq" type="search" placeholder="ძებნა: სახელი, სისტემა, განყოფილება" aria-label="მოწყობილობების ძებნა">
+          <div class="chips" id="df" role="group" aria-label="მდგომარეობის ფილტრი"></div>
+        </div>
+        <div class="list dl" id="devL"></div>
+        <p class="note">ნაჩვენებია 10 მოწყობილობა 48-დან. ყველა მონაცემი სადემონსტრაციოა.</p>
+      </section>
+
+      <section data-v="reports">
+        <div class="ph" style="align-items:end">
+          <div><h1 id="repH"></h1><p class="sub" style="margin-bottom:0">მზადდება ავტომატურად, მოწმდება ანალიტიკოსის მიერ.</p></div>
+          <div class="acts">
+            <select id="month" aria-label="თვის არჩევა"><option value="nov">ნოემბერი 2026</option><option value="oct">ოქტომბერი 2026</option></select>
+            <button class="btn ghost" id="copyRep">ტექსტის კოპირება</button>
+          </div>
+        </div>
+        <div class="rep" id="repK" style="margin-top:20px"></div>
+        <div class="row2" style="margin-top:0">
+          <div class="panel slar">
+            <h2>რეაგირების დრო სიმძიმის მიხედვით</h2>
+            <p class="note" style="margin:4px 0 0">თეთრი ხაზი შეთანხმებული ზღვარია. ყველა ზოლი ზღვარს ქვემოთაა.</p>
+            <div id="sla"></div>
+          </div>
+          <div class="panel">
+            <h2 style="margin-bottom:12px">რეკომენდაციები</h2>
+            <ol class="recs" id="recs"></ol>
+          </div>
+        </div>
+        <div class="panel funnel" style="margin-top:16px">
+          <h2>ინციდენტები ტიპის მიხედვით</h2>
+          <div id="types"></div>
+        </div>
+        <p class="note">ყველა მონაცემი სადემონსტრაციოა.</p>
+      </section>
+
+      <section data-v="notify">
+        <h1>შეტყობინებები</h1>
+        <p class="sub">ვინ, რა გზით და რა სიმძიმისას იღებს შეტყობინებას. ასე მიდის ის კლიენტის ტელეფონზე.</p>
+        <div class="nwrap">
+          <div class="phone"><div class="screen">
+            <div class="pbar"><div class="av">24</div><div><b>SOC 24/7 ბოტი</b><span>Telegram · ონლაინ</span></div></div>
+            <div class="msgs" id="msgs"></div>
+          </div></div>
+          <div class="g">
+            <div class="panel">
+              <h2 style="margin-bottom:10px">არხები სიმძიმის მიხედვით</h2>
+              <div style="overflow-x:auto"><table class="mx" id="mx"></table></div>
+            </div>
+            <div class="panel">
+              <h2 style="margin-bottom:12px">ესკალაციის რიგი</h2>
+              <ol class="esc">
+                <li><span class="n">1</span><div><b>IT მენეჯერი</b><span>პირველი ზარი, 555 01 02 03</span></div><span class="pill st-done">24/7</span></li>
+                <li><span class="n">2</span><div><b>ოპერაციების დირექტორი</b><span>თუ 10 წუთში არ უპასუხეს, 555 04 05 06</span></div><span class="pill">კრიტიკული</span></li>
+                <li><span class="n">3</span><div><b>გენერალური დირექტორი</b><span>მონაცემების გაჟონვის ეჭვისას, 555 07 08 09</span></div><span class="pill">კრიტიკული</span></li>
+              </ol>
+              <p class="note" style="margin-bottom:0">ნომრები სადემონსტრაციოა.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<nav class="bnav" id="bnav" aria-label="მენიუ"></nav>
+<div class="pop" id="pop"><h4>ბოლო შეტყობინებები</h4><ul id="popL"></ul></div>
+<div class="drawer" id="dr" role="dialog" aria-modal="true" aria-labelledby="dT"><div class="shade" id="shade"></div><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const pad=n=>String(n).padStart(2,'0');
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const now=()=>'დღეს '+hm(new Date());
+const SEV={crit:'კრიტიკული',high:'მაღალი',med:'საშუალო',low:'დაბალი'};
+const ST={open:'ღია',work:'მიმდინარე',done:'დახურული'};
+const IC={
+ home:'M3 11l9-8 9 8 M5 10v10h14V10',
+ inc:'M12 3l10 18H2z M12 10v5 M12 18v.01',
+ queue:'M4 6h16 M4 12h16 M4 18h10',
+ dev:'M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M8 20h8 M12 16v4',
+ rep:'M6 3h9l4 4v14H6z M9 12h6 M9 16h6',
+ bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 21h4'
+};
+const ico=k=>`<svg class="i" viewBox="0 0 24 24"><path d="${IC[k]}"/></svg>`;
+const V=[
+ {id:'overview',t:'მიმოხილვა',s:'მთავარი',i:'home'},
+ {id:'incidents',t:'ინციდენტები',s:'ინციდენტი',i:'inc'},
+ {id:'alerts',t:'განგაშები',s:'რიგი',i:'queue',an:1},
+ {id:'devices',t:'მოწყობილობები',s:'მოწყობ.',i:'dev'},
+ {id:'reports',t:'ანგარიშები',s:'ანგარიში',i:'rep'},
+ {id:'notify',t:'შეტყობინებები',s:'შეტყობ.',i:'bell'}
+];
+
+const INC=[
+ {id:'INC-1047',sev:'high',st:'open',t:'პაროლის მასობრივი გადარჩევა RDP-ზე',dev:'SRV-FILE-01',when:'დღეს 09:42',src:'203.0.113.45',
+  ai:'ფაილების სერვერზე 10 წუთში 1,240 წარუმატებელი შესვლის მცდელობა დაფიქსირდა ერთი გარე IP მისამართიდან. ეს ავტომატური პაროლის გადარჩევაა. წარმატებული შესვლა არ ყოფილა, მაგრამ RDP ინტერნეტიდან ღიაა და შეტევა შეიძლება გაგრძელდეს.',
+  rec:['IP მისამართის დაბლოკვა firewall-ზე','RDP-ის დახურვა ინტერნეტიდან, წვდომა მხოლოდ VPN-ით','ადმინისტრატორის პაროლის შეცვლა'],
+  tl:[['09:42','Wazuh-მა აღმოაჩინა მრავალი წარუმატებელი შესვლა'],['09:43','განგაში ინციდენტად იქცა, მორიგეს ეცნობა'],['09:47','ანალიტიკოსმა დაადასტურა: გარე შეტევა, წარმატებული შესვლა არ არის']]},
+ {id:'INC-1046',sev:'med',st:'work',t:'Microsoft 365-ში შესვლა უჩვეულო ქვეყნიდან',dev:'ბუღალტერიის ანგარიში',when:'დღეს 07:15',src:'198.51.100.23',
+  ai:'ანგარიშში შესვლა ჯერ თბილისიდან, 40 წუთში კი სხვა ქვეყნიდან სცადეს. ასე სწრაფად გადაადგილება შეუძლებელია, ამიტომ პაროლი შესაძლოა გაჟონილია. ორფაქტორიანმა ავტორიზაციამ მეორე შესვლა შეაჩერა.',
+  rec:['თანამშრომელთან დადასტურება ტელეფონით','პაროლის იძულებითი შეცვლა','ყველა აქტიური სესიის გაუქმება'],
+  tl:[['07:15','უჩვეულო ლოკაციიდან შესვლის მცდელობა'],['07:16','ორფაქტორიანმა ავტორიზაციამ მცდელობა შეაჩერა'],['07:31','ანალიტიკოსმა კლიენტის IT-ს მისწერა']]},
+ {id:'INC-1045',sev:'crit',st:'done',t:'Ransomware: ფაილების მასობრივი დაშიფვრა',dev:'PC-ACC-07',when:'გუშინ 22:08',src:'ელფოსტის დანართი',
+  ai:'კომპიუტერზე პროცესმა 2 წუთში 300-ზე მეტი ფაილი შეცვალა. ეს ransomware-ის ტიპური ქცევაა. მოწყობილობა 6 წუთში იზოლირდა ქსელიდან და საერთო საქაღალდეებამდე შეტევა არ მისულა.',
+  rec:['მოწყობილობის ხელახლა დაყენება','ფაილების აღდგენა სარეზერვო ასლიდან','თანამშრომლის ინსტრუქტაჟი ფიშინგზე'],
+  tl:[['22:08','საეჭვო დაშიფვრის აქტივობა'],['22:10','მორიგეს ზარი, კრიტიკული დონე'],['22:14','მოწყობილობა იზოლირდა ქსელიდან'],['23:30','ფაილები აღდგა ღამის სარეზერვო ასლიდან'],['დღეს 09:00','ინციდენტი დაიხურა, ანგარიში გაეგზავნა კლიენტს']]},
+ {id:'INC-1044',sev:'low',st:'open',t:'Chrome-ის მოძველებული ვერსია 6 მოწყობილობაზე',dev:'6 მოწყობილობა',when:'გუშინ 14:00',src:'მოწყვლადობის სკანირება',
+  ai:'ექვს კომპიუტერზე Chrome-ის ძველი ვერსიაა, რომელსაც ცნობილი მოწყვლადობა აქვს. პირდაპირი საფრთხე ახლა არ ჩანს, მაგრამ განახლება ერთ კვირაში სჯობს.',
+  rec:['ბრაუზერის ავტომატური განახლების ჩართვა','შემოწმება შემდეგ სკანირებაზე'],
+  tl:[['14:00','ყოველკვირეული სკანირება დასრულდა'],['14:05','შედეგი თვიურ ანგარიშში დაემატა']]},
+ {id:'INC-1043',sev:'med',st:'done',t:'საეჭვო PowerShell ბრძანება',dev:'PC-HR-03',when:'18 დეკ 11:20',src:'ლოკალური პროცესი',
+  ai:'PowerShell-მა დაშიფრული ბრძანება გაუშვა. შემოწმებით გაირკვა, რომ ეს კლიენტის IT-ის ლეგიტიმური სკრიპტი იყო. წესს გამონაკლისი დაემატა.',
+  rec:['სკრიპტის ციფრული ხელმოწერა','გამონაკლისების ყოველთვიური გადახედვა'],
+  tl:[['11:20','განგაში: დაშიფრული PowerShell'],['11:34','IT-მა დაადასტურა, ცრუ განგაში'],['11:40','დაიხურა']]},
+ {id:'INC-1041',sev:'high',st:'done',t:'ფიშინგური ბმულის გახსნა',dev:'PC-SALES-11',when:'16 დეკ 16:05',src:'ელფოსტა',
+  ai:'თანამშრომელმა ყალბი შესვლის გვერდი გახსნა და პაროლი შეიყვანა. ანგარიში დაიბლოკა და პაროლი შეიცვალა, სანამ ვინმე გამოიყენებდა.',
+  rec:['გამგზავნის დაბლოკვა ყველასთვის','ფიშინგის სწავლება განყოფილებისთვის'],
+  tl:[['16:05','DNS ფილტრმა საეჭვო დომენი დააფიქსირა'],['16:12','ანგარიში დაიბლოკა'],['16:40','პაროლი შეიცვალა, დაიხურა']]}
+];
+const ALR=[
+ {id:'ALR-5531',sev:'crit',t:'ცნობილი მავნე ფაილი ჩამოიტვირთა',dev:'PC-SALES-04',sla:420,ai:'ფაილის ჰეში ემთხვევა ცნობილ მავნე პროგრამას. ანტივირუსმა ფაილი კარანტინში მოათავსა, საჭიროა შემოწმება, ხომ არ გაეშვა.'},
+ {id:'ALR-5530',sev:'high',t:'RDP: 50-ზე მეტი წარუმატებელი შესვლა 5 წუთში',dev:'SRV-FILE-01',sla:1500,ai:'გარე მისამართიდან პაროლის გადარჩევის მცდელობაა. შესაძლოა INC-1047-ის გაგრძელება იყოს.'},
+ {id:'ALR-5528',sev:'med',t:'შეიქმნა ახალი ადმინისტრატორის ანგარიში',dev:'SRV-DB-01',sla:3400,ai:'სერვერზე ახალი ადმინისტრატორი დაემატა სამუშაო საათებს გარეთ. საჭიროა IT-თან გადამოწმება.'},
+ {id:'ALR-5527',sev:'med',t:'დიდი მოცულობის ფაილის ატვირთვა გარე სერვისზე',dev:'MAC-DES-01',sla:5200,ai:'20 წუთში 4.2 GB აიტვირთა ფაილების გაზიარების სერვისზე. შესაძლოა სამუშაო პროცესია, შესაძლოა მონაცემების გატანა.'},
+ {id:'ALR-5525',sev:'low',t:'USB დისკი მიუერთდა სერვერს',dev:'SRV-FILE-01',sla:12000,ai:'სერვერზე უცნობი USB დისკი მიუერთეს. პოლიტიკით ეს სერვერებზე აკრძალულია.'}
+];
+const DEVS=[
+ ['SRV-FILE-01','IT','Windows Server 2022','ok','high','წამის წინ'],
+ ['SRV-DB-01','IT','Ubuntu 24.04','ok','low','წამის წინ'],
+ ['FW-EDGE-01','ქსელი','FortiGate','ok','low','წამის წინ'],
+ ['PC-ACC-07','ბუღალტერია','Windows 11','iso','med','იზოლირებულია'],
+ ['PC-ACC-02','ბუღალტერია','Windows 11','ok','med','1 წთ წინ'],
+ ['PC-HR-03','HR','Windows 11','ok','low','2 წთ წინ'],
+ ['PC-SALES-11','გაყიდვები','Windows 10','ok','med','1 წთ წინ'],
+ ['PC-SALES-04','გაყიდვები','Windows 11','off','low','3 სთ წინ'],
+ ['MAC-DES-01','დიზაინი','macOS 15','ok','low','წამის წინ'],
+ ['M365-TENANT','ღრუბელი','Microsoft 365','ok','med','წამის წინ']
+];
+const CHK=[
+ {id:'mfa',t:'ორფაქტორიანი ავტორიზაცია ყველა ანგარიშზე',p:12},
+ {id:'rdp',t:'RDP-ის დახურვა ინტერნეტიდან',p:10},
+ {id:'bak',t:'სარეზერვო ასლის აღდგენის ტესტი',p:8},
+ {id:'upd',t:'Chrome-ის განახლება 6 მოწყობილობაზე',p:6}
+];
+const CH=['Telegram','SMS','ელფოსტა','ზარი'];
+const REP={
+ nov:{h:'თვიური ანგარიში: ნოემბერი 2026',k:[['5,412,880','დამუშავებული მოვლენა'],['1,046','ავტომატური განგაში'],['14','ინციდენტი, ყველა დახურული'],['0','მონაცემების დაკარგვა']],d:'ინციდენტები 26%-ით ნაკლებია, ვიდრე ოქტომბერში (19 → 14).',
+  sla:[['კრიტიკული',6,15,'6 წთ, ზღვარი 15'],['მაღალი',34,60,'34 წთ, ზღვარი 60'],['საშუალო',2.1,4,'2.1 სთ, ზღვარი 4'],['დაბალი',19,48,'19 სთ, ზღვარი 48']],
+  ty:[['ფიშინგი',5],['პაროლის გადარჩევა',4],['მავნე პროგრამა',2],['საეჭვო შესვლა',2],['პოლიტიკის დარღვევა',1]],
+  rec:['<b>ორფაქტორიანი ავტორიზაცია</b> ჩართეთ ყველა ელფოსტის ანგარიშზე: 3 ინციდენტიდან 2 სუსტ პაროლს უკავშირდებოდა.','<b>RDP დახურეთ ინტერნეტიდან</b>, დისტანციური წვდომა მხოლოდ VPN-ით.','<b>განაახლეთ Chrome</b> 6 მოწყობილობაზე.','<b>სარეზერვო ასლის აღდგენა</b> გამოსცადეთ კვარტალში ერთხელ მაინც.']},
+ oct:{h:'თვიური ანგარიში: ოქტომბერი 2026',k:[['4,987,301','დამუშავებული მოვლენა'],['1,212','ავტომატური განგაში'],['19','ინციდენტი, ყველა დახურული'],['0','მონაცემების დაკარგვა']],d:'პირველი სრული თვე მონიტორინგის ჩართვის შემდეგ.',
+  sla:[['კრიტიკული',9,15,'9 წთ, ზღვარი 15'],['მაღალი',41,60,'41 წთ, ზღვარი 60'],['საშუალო',3.2,4,'3.2 სთ, ზღვარი 4'],['დაბალი',30,48,'30 სთ, ზღვარი 48']],
+  ty:[['ფიშინგი',7],['პაროლის გადარჩევა',5],['მავნე პროგრამა',3],['საეჭვო შესვლა',3],['პოლიტიკის დარღვევა',1]],
+  rec:['<b>ფიშინგის სწავლება</b> ყველა თანამშრომლისთვის: ოქტომბრის ინციდენტების მესამედი ფიშინგი იყო.','<b>მოძველებული Windows 10</b> მოწყობილობების განახლება.','<b>ადმინისტრატორის უფლებები</b> მოეხსნას რიგით მომხმარებლებს.']}
+};
+const clone=x=>JSON.parse(JSON.stringify(x));
+const S={inc:clone(INC),al:clone(ALR),devs:clone(DEVS),role:'cl',checks:{},mx:{crit:[1,1,1,1],high:[1,1,1,0],med:[1,0,1,0],low:[0,0,1,0]},
+ notifs:[{t:'გუშინ 22:10',sev:'crit',x:'INC-1045 · კრიტიკული. Ransomware-ის ნიშნები PC-ACC-07-ზე. მოწყობილობა იზოლირდება.'},{t:'დღეს 07:16',sev:'med',x:'INC-1046 · საშუალო. უჩვეულო ქვეყნიდან შესვლის მცდელობა, შეჩერდა.'},{t:'დღეს 09:43',sev:'high',x:'INC-1047 · მაღალი. პაროლის გადარჩევა SRV-FILE-01-ზე. ანალიტიკოსი მუშაობს.'}],
+ unread:1,next:1048,ev:181342,fil:'',dfil:'',month:'nov',newToday:2};
+
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2800)};
+const sevPill=s=>`<span class="pill"><span class="sv s-${s}"></span>${SEV[s]}</span>`;
+const stPill=s=>`<span class="pill st-${s}">${ST[s]}</span>`;
+const cur=()=>{const h=location.hash.slice(1);const v=V.find(x=>x.id===h);return v&&(!v.an||S.role==='an')?h:'overview'};
+
+function renderNav(){
+  const open=S.inc.filter(i=>i.st!=='done').length,vs=V.filter(v=>!v.an||S.role==='an'),c=cur();
+  const bd=v=>v.id==='incidents'?open||'':v.id==='alerts'?S.al.length||'':'';
+  $('#side').innerHTML=vs.map(v=>`<a href="#${v.id}" class="${v.id===c?'on':''}">${ico(v.i)}${v.t}<span class="bd">${bd(v)}</span></a>`).join('');
+  $('#bnav').classList.toggle('six',vs.length>5);$('#bnav').innerHTML=vs.map(v=>`<a href="#${v.id}" class="${v.id===c?'on':''}">${ico(v.i)}${v.s}<span class="bd">${bd(v)}</span></a>`).join('');
+  $('#bellN').textContent=S.unread||'';
+}
+function route(){
+  const c=cur();
+  document.querySelectorAll('section[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v===c));
+  renderNav();
+  if(c==='overview')draw();
+  $('#pop').classList.remove('on');
+}
+
+function renderStatus(){
+  const open=S.inc.filter(i=>i.st!=='done'),crit=open.some(i=>i.sev==='crit'),high=open.some(i=>i.sev==='high');
+  const c=$('#card');c.dataset.s=crit?'crit':high?'':'ok';
+  $('#state').textContent=crit?'კრიტიკული':high?'ყურადღება':'დაცულია';
+  $('#core').setAttribute('fill',crit?'#ff4d6d':'#d4ff3a');
+  const big=open.filter(i=>i.sev==='high'||i.sev==='crit').length;
+  $('#stateTxt').textContent=crit?'მიმდინარეობს კრიტიკული ინციდენტი. მორიგე ანალიტიკოსი რეაგირებს ახლავე.'
+    :high?`${open.length} ღია ინციდენტი, მათ შორის ${big} მაღალი დონის. ანალიტიკოსი უკვე მუშაობს.`
+    :open.length?`მაღალი რისკის საფრთხე არ არის. ${open.length} ინციდენტი დაბალი ან საშუალო დონისაა.`:'ღია ინციდენტი არ არის. თქვენი ქსელი დაცულია.';
+  $('#kOpen').textContent=open.length;
+  $('#goOpen').style.display=open.length?'':'none';
+  $('#fIn').textContent=S.newToday;
+}
+
+function renderScore(){
+  const sc=58+CHK.reduce((a,c)=>a+(S.checks[c.id]?c.p:0),0);
+  $('#score').textContent=sc;
+  $('#gArc').style.strokeDashoffset=326.7*(1-sc/100);
+  $('#gArc').style.stroke=sc<70?'#ffd23f':'#d4ff3a';
+  $('#scoreL').textContent=sc<70?'საშუალო':sc<90?'კარგი':'ძლიერი';
+  $('#checks').innerHTML=CHK.map(c=>`<button class="chk" data-c="${c.id}" aria-pressed="${!!S.checks[c.id]}"><i>${S.checks[c.id]?'✓':''}</i><span>${c.t}</span><em>+${c.p}</em></button>`).join('');
+}
+
+function incRow(i){
+  return `<button class="it" data-id="${i.id}"><span class="id c-id">${i.id}</span><span class="c-s">${sevPill(i.sev)}</span><span class="c-t"><span class="t">${esc(i.t)}</span></span><span class="d dv c-d">${esc(i.dev)}</span><span class="c-st">${stPill(i.st)}</span><span class="d c-tm">${esc(i.when)}</span></button>`;
+}
+function renderInc(){
+  const fs=[['','ყველა'],['open','ღია'],['work','მიმდინარე'],['done','დახურული']];
+  $('#fs').innerHTML=fs.map(([v,l])=>`<button data-f="${v}" aria-pressed="${S.fil===v}">${l} <span class="note">${v?S.inc.filter(i=>i.st===v).length:S.inc.length}</span></button>`).join('');
+  const q=$('#q').value.trim().toLowerCase();
+  const rows=S.inc.filter(i=>(!S.fil||i.st===S.fil)&&(!q||(i.id+i.t+i.dev).toLowerCase().includes(q)));
+  $('#incL').innerHTML=`<div class="lh"><span>ID</span><span>სიმძიმე</span><span>ინციდენტი</span><span class="dv">მოწყობილობა</span><span>სტატუსი</span><span>დრო</span></div>`+(rows.map(incRow).join('')||'<div class="empty">ვერაფერი მოიძებნა.</div>');
+}
+
+const AG={ok:['st-done','ონლაინ'],iso:['st-open','იზოლირებული'],off:['st-work','ოფლაინ']};
+function renderDev(){
+  const fs=[['','ყველა'],['ok','ონლაინ'],['off','ოფლაინ'],['iso','იზოლირებული']];
+  $('#df').innerHTML=fs.map(([v,l])=>`<button data-f="${v}" aria-pressed="${S.dfil===v}">${l}</button>`).join('');
+  const q=$('#dq').value.trim().toLowerCase();
+  const rows=S.devs.filter(d=>(!S.dfil||d[3]===S.dfil)&&(!q||d.join(' ').toLowerCase().includes(q)));
+  $('#devL').innerHTML=`<div class="lh"><span>მოწყობილობა</span><span>განყოფილება</span><span>სისტემა</span><span>აგენტი</span><span>რისკი</span><span>ბოლო სიგნალი</span></div>`+
+   (rows.map(([n,g,os,a,r,l])=>`<div class="it"><span class="c-t t">${n}</span><span class="d c-d">${g}<span class="dv" style="display:none"> · ${os}</span></span><span class="d c-os">${os}</span><span class="c-st"><span class="pill ${AG[a][0]}">${AG[a][1]}</span></span><span class="c-s">${sevPill(r)}</span><span class="d c-tm">${l}</span></div>`).join('')||'<div class="empty">ვერაფერი მოიძებნა.</div>');
+  const on=46-S.devs.filter(d=>d[3]==='iso').length+1,iso=S.devs.filter(d=>d[3]==='iso').length;
+  $('#devSub').textContent=`48 მოწყობილობა · ${on} ონლაინ · ${iso} იზოლირებული · 1 ოფლაინ`;
+  $('#kDevT').textContent=`დაცული მოწყობილობა, ${on} ონლაინ`;
+}
+
+const fmt=s=>s<0?'-'+fmt(-s):s>=3600?Math.floor(s/3600)+'სთ '+pad(Math.floor(s%3600/60)):pad(Math.floor(s/60))+':'+pad(s%60);
+function renderAl(){
+  const an=S.role==='an';
+  $('#aq').innerHTML=S.al.map(a=>`<div class="al" data-al="${a.id}"><div><div class="meta1">${sevPill(a.sev)}<span class="id">${a.id}</span><span>${esc(a.dev)}</span></div><h3>${esc(a.t)}</h3><p>${esc(a.ai)}</p></div>
+   <div class="sla ${a.sla<0?'late':''}"><b data-sla="${a.id}">${fmt(a.sla)}</b><span>${a.sla<0?'ვადა გადაცილებულია':'დარჩენილი დრო'}</span></div>
+   <div class="acts">${an?`<button class="btn lime" data-x="mk">ინციდენტად გადაქცევა</button><button class="btn ghost" data-x="fp">ცრუ განგაში</button>`:''}</div></div>`).join('')||'<div class="panel empty">რიგი ცარიელია. ყველა განგაში შემოწმებულია.</div>';
+}
+function tickAl(){
+  S.al.forEach(a=>{a.sla--;const b=document.querySelector(`[data-sla="${a.id}"]`);if(b){b.textContent=fmt(a.sla);if(a.sla===-1)renderAl()}});
+}
+
+function renderRep(){
+  const r=REP[S.month];
+  $('#repH').textContent=r.h;
+  $('#repK').innerHTML=r.k.map(([v,l],k)=>`<div class="kpi ${k===3?'hl':''}"><b>${v}</b><span>${l}</span></div>`).join('')+`<p class="note delta" style="grid-column:1/-1;margin:0;font-size:15px">${r.d}</p>`;
+  $('#sla').innerHTML=r.sla.map(([n,v,t,l])=>`<div class="fr"><span>${n}</span><div class="track"><div class="fill l" style="width:${v/t*80}%"></div><span class="tgt"></span></div><span class="note">${l}</span></div>`).join('');
+  const mx=Math.max(...r.ty.map(x=>x[1]));
+  $('#types').innerHTML=r.ty.map(([n,v])=>`<div class="fr"><span>${n}</span><div class="track"><div class="fill" style="width:${v/mx*100}%"></div></div><em>${v}</em></div>`).join('');
+  $('#recs').innerHTML=r.rec.map(x=>`<li>${x}</li>`).join('');
+}
+
+function renderNotif(){
+  const sv={crit:'crit',high:'high',med:'med',low:'',ok:'ok'};
+  $('#msgs').innerHTML=S.notifs.slice(-6).map(n=>`<div class="msg ${sv[n.sev]||''}">${esc(n.x)}<time>${esc(n.t)}</time></div>`).join('');
+  $('#popL').innerHTML=S.notifs.slice().reverse().map(n=>`<li><span class="sv s-${n.sev==='ok'?'info':n.sev}"></span><div>${esc(n.x)}<time>${esc(n.t)}</time></div></li>`).join('');
+  $('#mx').innerHTML=`<tr><th>სიმძიმე</th>${CH.map(c=>`<th>${c}</th>`).join('')}</tr>`+Object.keys(S.mx).map(s=>`<tr><td>${sevPill(s)}</td>${S.mx[s].map((v,k)=>`<td><input type="checkbox" class="tog" id="mx-${s}-${k}" data-s="${s}" data-k="${k}" aria-label="${SEV[s]}: ${CH[k]}" ${v?'checked':''}></td>`).join('')}</tr>`).join('');
+}
+function notify(sev,x){S.notifs.push({t:now(),sev,x});S.unread++;renderNotif();renderNav()}
+
+function openInc(id){
+  const i=S.inc.find(x=>x.id===id);if(!i)return;
+  const done=i.st==='done',an=S.role==='an';
+  $('#sheet').innerHTML=`<button class="close" id="x" aria-label="დახურვა">×</button>
+   <span class="id">${i.id}</span>
+   <h3 id="dT">${esc(i.t)}</h3>
+   <div class="acts">${sevPill(i.sev)}${stPill(i.st)}</div>
+   <div class="meta"><div><span>მოწყობილობა</span>${esc(i.dev)}</div><div><span>წყარო</span>${esc(i.src)}</div><div><span>დაფიქსირდა</span>${esc(i.when)}</div><div><span>პასუხისმგებელი</span>მორიგე ანალიტიკოსი</div></div>
+   <div class="ai"><h4>რა მოხდა, მარტივად</h4><p>${esc(i.ai)}</p></div>
+   <h4 class="sec">რეკომენდებული ნაბიჯები</h4>
+   <ol class="recs">${i.rec.map(r=>`<li>${esc(r)}</li>`).join('')}</ol>
+   <h4 class="sec">ქრონოლოგია</h4>
+   <ul class="tl">${i.tl.map(([t,x,w])=>`<li class="${w||''}"><time>${esc(t)}</time>${esc(x)}</li>`).join('')}</ul>
+   ${an?`<h4 class="sec">რეაგირება</h4><div class="acts">
+     <button class="btn red" data-a="iso" ${done?'disabled':''}>მოწყობილობის იზოლაცია</button>
+     <button class="btn ghost" data-a="block" ${done?'disabled':''}>IP-ის დაბლოკვა</button>
+     <button class="btn ghost" data-a="esc" ${done?'disabled':''}>კლიენტთან დარეკვა</button>
+     <button class="btn lime" data-a="close" ${done?'disabled':''}>დახურვა</button></div>`
+   :`<p class="note" style="margin-top:16px">რეაგირების ღილაკები ანალიტიკოსის ხედშია. გადართეთ ზედა მენიუდან.</p>`}
+   <h4 class="sec">${an?'შენიშვნა ქრონოლოგიაში':'კითხვა ანალიტიკოსს'}</h4>
+   <div class="cmt"><textarea id="cm" placeholder="${an?'მაგ.: კლიენტის IT-მა დაადასტურა':'მაგ.: ეს ჩვენი თანამშრომელი ხომ არ იყო?'}" aria-label="ტექსტი"></textarea><button class="btn p" id="cmB">დამატება</button></div>`;
+  $('#dr').classList.add('on');$('#dr').dataset.id=id;
+  $('#x').focus();
+}
+const closeDr=()=>$('#dr').classList.remove('on');
+const ACT={iso:['მოწყობილობა იზოლირდა ქსელიდან','მოწყობილობა იზოლირებულია'],block:['IP მისამართი დაიბლოკა firewall-ზე','IP დაბლოკილია'],esc:['მორიგემ დაურეკა კლიენტის IT მენეჯერს','ზარი დარეგისტრირდა'],close:['ინციდენტი დაიხურა, შეჯამება ანგარიშში დაემატა','ინციდენტი დაიხურა']};
+function act(a){
+  const i=S.inc.find(x=>x.id===$('#dr').dataset.id);if(!i)return;
+  i.tl.push([now(),ACT[a][0],'me']);
+  i.st=a==='close'?'done':'work';
+  if(a==='iso'){const d=S.devs.find(d=>d[0]===i.dev);if(d){d[3]='iso';d[5]='იზოლირებულია'}}
+  if(a==='close')notify('ok',`${i.id} დაიხურა. ${i.t}.`);
+  toast(ACT[a][1]);renderAll();openInc(i.id);
+}
+
+const FEED=[
+ ['info','SRV-DB-01','წარმატებული შესვლა SSH-ით, შიდა ქსელიდან'],['info','FW-EDGE-01','პორტის სკანირება დაიბლოკა'],['low','PC-SALES-04','აგენტი 3 საათია არ ჩანს'],
+ ['info','M365-TENANT','ელფოსტის ფილტრმა 4 სპამი შეაჩერა'],['med','SRV-FILE-01','წარუმატებელი RDP შესვლა, 203.0.113.45'],['info','MAC-DES-01','სისტემის განახლება დაყენდა'],
+ ['info','PC-HR-03','USB მოწყობილობა მიუერთდა, დაშვებულია'],['high','FW-EDGE-01','მავნე დომენი დაიბლოკა DNS-ზე'],['info','SRV-DB-01','სარეზერვო ასლი დასრულდა'],['low','PC-ACC-02','ბრაუზერის გაფართოება დაყენდა']
+];
+function pushFeed(e){
+  const [s,d,m]=e||FEED[Math.random()*FEED.length|0];
+  const n=new Date(),li=document.createElement('li');li.className='new';
+  li.innerHTML=`<time>${hm(n)}:${pad(n.getSeconds())}</time><span class="sv s-${s}"></span><span><b>${d}</b> · ${esc(m)}</span>`;
+  const f=$('#feed');f.prepend(li);while(f.children.length>12)f.lastChild.remove();
+}
+
+const H24=Array.from({length:24},(_,k)=>{const h=(new Date().getHours()-23+k+24)%24;return Math.round(2600+5200*Math.max(0,Math.sin((h-7)/15*Math.PI))+((k*37)%11)*140)});
+const MARK=[4,13,21];
+function draw(){
+  const svg=$('#ch'),w=svg.clientWidth,h=svg.clientHeight;if(!w)return;
+  const L=36,B=24,T=10,mx=Math.max(...H24)*1.1,X=k=>L+(w-L-8)*k/23,Y=v=>T+(h-T-B)*(1-v/mx);
+  const line=H24.map((v,k)=>(k?'L':'M')+X(k).toFixed(1)+' '+Y(v).toFixed(1)).join(' ');
+  const hr=k=>pad((new Date().getHours()-23+k+24)%24)+':00';
+  let g='';for(const v of[0,mx/2]){g+=`<line x1="${L}" x2="${w-8}" y1="${Y(v)}" y2="${Y(v)}" stroke="#232846"/><text x="0" y="${Y(v)+4}" fill="#a2a9cc" font-size="12">${Math.round(v/1000)}k</text>`}
+  const lab=[0,6,12,18,23].map(k=>`<text x="${X(k)}" y="${h-4}" fill="#a2a9cc" font-size="12" text-anchor="${k===0?'start':k===23?'end':'middle'}">${k===23?'ახლა':hr(k)}</text>`).join('');
+  const mk=MARK.map(k=>`<circle cx="${X(k)}" cy="${Y(H24[k])}" r="6" fill="#d4ff3a" stroke="#11142a" stroke-width="3"/>`).join('');
+  svg.innerHTML=`<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3047ff" stop-opacity=".55"/><stop offset="1" stop-color="#3047ff" stop-opacity="0"/></linearGradient></defs>${g}<path d="${line} L${X(23)} ${Y(0)} L${X(0)} ${Y(0)}Z" fill="url(#ga)"/><path d="${line}" fill="none" stroke="#6f80ff" stroke-width="2.5"/>${mk}${lab}`;
+}
+
+/* simulation */
+let simOn=0;
+const SIMS=['საეჭვო მაკრო','დაშიფვრის ნიშნები, ინციდენტი','ანალიტიკოსს ეცნობა','ავტომატური იზოლაცია','აღდგენა და დახურვა'];
+function simBar(k,done){
+  const b=$('#simbar');b.classList.add('on');b.classList.toggle('ok',!!done);
+  $('#simT').innerHTML=done?'სიმულაცია დასრულდა: საფრთხე შეჩერდა, ფაილები აღდგა. <span class="note">რეალურად ეს დაახლოებით 6 წუთს გრძელდება, დემოში დრო შემოკლებულია.</span>':'<span class="dot" style="background:var(--crit)"></span> მიმდინარეობს შეტევის სიმულაცია: ransomware PC-ACC-02-ზე';
+  $('#simS').innerHTML=SIMS.map((s,i)=>`<li class="${i<k||done?'done':i===k?'now':''}">${s}</li>`).join('');
+}
+function sim(){
+  if(simOn)return;simOn=1;
+  closeDr();location.hash='overview';scrollTo({top:0});
+  const id='INC-'+S.next++;let inc;
+  const step=[
+   [0,()=>{simBar(0);pushFeed(['med','PC-ACC-02','Excel-მა გაუშვა მაკრო ინტერნეტიდან მიღებული ფაილიდან'])}],
+   [2600,()=>{simBar(1);pushFeed(['crit','PC-ACC-02','40 წამში 300-ზე მეტი ფაილი შეიცვალა']);
+     inc={id,sev:'crit',st:'open',t:'Ransomware: ფაილების დაშიფვრა',dev:'PC-ACC-02',when:now(),src:'ელფოსტის დანართი (Excel)',
+      ai:'თანამშრომელმა ელფოსტით მიღებული Excel ფაილი გახსნა, რომლის მაკრომ ფაილების დაშიფვრა დაიწყო. სისტემამ ეს ქცევა წამებში ამოიცნო და მოწყობილობა ავტომატურად გამოეთიშა ქსელს, რომ დაშიფვრა სხვა კომპიუტერებზე არ გავრცელებულიყო.',
+      rec:['მოწყობილობის ხელახლა დაყენება','გამგზავნის დაბლოკვა ყველასთვის','მაკროების გამორთვა ინტერნეტიდან მიღებულ ფაილებში'],
+      tl:[[now(),'აღმოჩენილია დაშიფვრის ქცევა, შეიქმნა ინციდენტი']]};
+     S.inc.unshift(inc);S.newToday++;S.ev+=380;notify('crit',`${id} · კრიტიკული. Ransomware-ის ნიშნები PC-ACC-02-ზე. რეაგირება დაწყებულია.`);renderAll()}],
+   [5200,()=>{simBar(2);inc.tl.push([now(),'მორიგე ანალიტიკოსს ავტომატურად დაურეკა სისტემამ']);renderAll()}],
+   [7800,()=>{simBar(3);inc.st='work';inc.tl.push([now(),'PC-ACC-02 ავტომატურად იზოლირდა ქსელიდან','me']);const d=S.devs.find(d=>d[0]==='PC-ACC-02');d[3]='iso';d[5]='იზოლირებულია';
+     pushFeed(['high','PC-ACC-02','მოწყობილობა იზოლირდა ქსელიდან']);notify('high',`${id}: PC-ACC-02 იზოლირებულია. გავრცელება შეჩერდა.`);renderAll()}],
+   [11000,()=>{simBar(4);inc.tl.push([now(),'დაზიანებული ფაილები აღდგა ღამის სარეზერვო ასლიდან','me'])}],
+   [13200,()=>{inc.st='done';inc.tl.push([now(),'ინციდენტი დაიხურა, ანგარიში გაეგზავნა კლიენტს','me']);notify('ok',`${id} დაიხურა. ფაილები აღდგა, მონაცემები არ დაკარგულა.`);
+     pushFeed(['info','PC-ACC-02','ფაილები აღდგა სარეზერვო ასლიდან']);simBar(5,1);simOn=0;renderAll();toast('სიმულაცია დასრულდა');setTimeout(()=>{if(!simOn)$('#simbar').classList.remove('on')},12000)}]
+  ];
+  step.forEach(([t,f])=>setTimeout(()=>{f();if($('#dr').classList.contains('on')&&$('#dr').dataset.id===id)openInc(id)},t));
+}
+
+function renderEv(){const t=S.ev.toLocaleString('en-US');$('#kEv').textContent=t;$('#fEv').textContent=t}
+function renderAll(){renderStatus();renderInc();renderDev();renderAl();renderNav();renderEv()}
+function setRole(r){
+  S.role=r;$('#rC').setAttribute('aria-pressed',r==='cl');$('#rA').setAttribute('aria-pressed',r==='an');
+  renderAll();route();
+  if($('#dr').classList.contains('on'))openInc($('#dr').dataset.id);
+}
+
+function start(d){
+  if(d&&d.S)Object.assign(S,d.S);
+  setRole(S.role);renderScore();renderRep();renderNotif();$('#month').value=S.month;
+  for(let k=0;k<9;k++)pushFeed();
+  $('#clock').textContent=hm(new Date());
+  setInterval(()=>{S.ev+=Math.floor(Math.random()*40+5);renderEv()},900);
+  setInterval(()=>{if(!simOn)pushFeed()},2800);
+  setInterval(tickAl,1000);
+  setInterval(()=>$('#clock').textContent=hm(new Date()),20000);
+  const ro=new ResizeObserver(draw);ro.observe($('#ch'));
+}
+
+addEventListener('hashchange',route);
+$('#rC').addEventListener('click',()=>setRole('cl'));
+$('#rA').addEventListener('click',()=>{setRole('an');toast('ჩაირთო ანალიტიკოსის ხედი')});
+$('#simBtn').addEventListener('click',sim);
+$('#try').addEventListener('click',e=>{const b=e.target.closest('[data-try]');if(!b)return;const t=b.dataset.try;
+  if(t==='sim')sim();if(t==='inc'){location.hash='incidents';openInc('INC-1047')}if(t==='an'){setRole('an');location.hash='alerts'}});
+$('#bell').addEventListener('click',e=>{e.stopPropagation();$('#pop').classList.toggle('on');S.unread=0;renderNav()});
+document.addEventListener('click',e=>{if(!e.target.closest('#pop'))$('#pop').classList.remove('on')});
+$('#goOpen').addEventListener('click',()=>{S.fil='open';location.hash='incidents';renderInc()});
+$('#checks').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){S.checks[b.dataset.c]=!S.checks[b.dataset.c];renderScore()}});
+$('#q').addEventListener('input',renderInc);
+$('#fs').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){S.fil=b.dataset.f;renderInc()}});
+$('#incL').addEventListener('click',e=>{const r=e.target.closest('[data-id]');if(r)openInc(r.dataset.id)});
+$('#dq').addEventListener('input',renderDev);
+$('#df').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){S.dfil=b.dataset.f;renderDev()}});
+$('#aq').addEventListener('click',e=>{
+  const b=e.target.closest('[data-x]');if(!b)return;
+  const a=S.al.find(x=>x.id===b.closest('[data-al]').dataset.al);if(!a)return;
+  S.al=S.al.filter(x=>x!==a);
+  if(b.dataset.x==='mk'){
+    const id='INC-'+S.next++;
+    S.inc.unshift({id,sev:a.sev,st:'work',t:a.t,dev:a.dev,when:now(),src:'განგაში '+a.id,ai:a.ai,rec:['მოწყობილობის შემოწმება','კლიენტის IT-თან დადასტურება'],tl:[[now(),'ანალიტიკოსმა განგაში '+a.id+' ინციდენტად აქცია','me']]});
+    S.newToday++;notify(a.sev,`${id} · ${SEV[a.sev]}. ${a.t}, ${a.dev}.`);toast(id+' შეიქმნა');
+  }else toast('დაიხურა როგორც ცრუ განგაში');
+  renderAll();
+});
+$('#month').addEventListener('change',e=>{S.month=e.target.value;renderRep()});
+$('#copyRep').addEventListener('click',async()=>{
+  const r=REP[S.month],txt=[r.h,'',...r.k.map(([v,l])=>l+': '+v),r.d,'','რეაგირების დრო:',...r.sla.map(x=>x[0]+': '+x[3]),'','რეკომენდაციები:',...r.rec.map((x,k)=>(k+1)+'. '+x.replace(/<[^>]+>/g,''))].join('\n');
+  try{await navigator.clipboard.writeText(txt);toast('ანგარიშის ტექსტი დაკოპირდა')}catch(_){toast('კოპირება ვერ მოხერხდა')}
+});
+$('#mx').addEventListener('change',e=>{const c=e.target;if(c.dataset.s){S.mx[c.dataset.s][+c.dataset.k]=c.checked?1:0;toast(`${SEV[c.dataset.s]}: ${CH[+c.dataset.k]} ${c.checked?'ჩაირთო':'გამოირთო'}`)}});
+$('#shade').addEventListener('click',closeDr);
+$('#sheet').addEventListener('click',e=>{
+  if(e.target.id==='x')closeDr();
+  const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a);
+  if(e.target.id==='cmB'){const v=$('#cm').value.trim();if(!v)return;const i=S.inc.find(x=>x.id===$('#dr').dataset.id);
+    i.tl.push([now(),(S.role==='an'?'ანალიტიკოსი: ':'კლიენტი: ')+v,S.role==='an'?'me':'cl']);openInc(i.id);toast('დაემატა ქრონოლოგიაში')}
+});
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeDr();$('#pop').classList.remove('on')}});
+
+window.claude?.hot?.snapshot?.(()=>({S:{inc:S.inc,al:S.al,devs:S.devs,role:S.role,checks:S.checks,mx:S.mx,notifs:S.notifs,unread:S.unread,next:S.next,month:S.month,newToday:S.newToday}}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
